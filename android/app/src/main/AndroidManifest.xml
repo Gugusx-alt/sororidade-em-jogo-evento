@@ -2,7 +2,7 @@
     <!-- Necessário para falar com a API (server/) também no APK de release. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="flutter_application_1"
+        android:label="Empodera Digital"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">

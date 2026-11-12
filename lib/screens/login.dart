@@ -110,7 +110,7 @@ class _LoginState extends State<Login> {
         ),
         const SizedBox(height: 16),
         const Text(
-          'Sororidade em Jogo',
+          'Empodera Digital',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 26,

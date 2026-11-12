@@ -123,24 +123,12 @@ class _HomePageState extends State<HomePage> {
       builder: (context, _) {
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Sororidade em Jogo'),
+            title: const Text('Empodera Digital'),
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 16),
-                child: Row(
-                  children: [
-                    const Icon(Icons.star_rounded, color: Pallet.branco),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${progresso.totalEstrelas}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    SaldoDeGemas(gemas: PerfilAluna.instancia.gemas),
-                  ],
+                child: Center(
+                  child: SaldoDeGemas(gemas: PerfilAluna.instancia.gemas),
                 ),
               ),
             ],

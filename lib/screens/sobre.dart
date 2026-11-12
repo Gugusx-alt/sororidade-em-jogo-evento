@@ -30,7 +30,7 @@ class Sobre extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           const Text(
-            'Sororidade em Jogo',
+            'Empodera Digital',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 26,
@@ -40,7 +40,7 @@ class Sobre extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Projeto Empodera Digital',
+            'Sororidade em Jogo',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, color: Pallet.roxoLogo, fontWeight: FontWeight.w600),
           ),

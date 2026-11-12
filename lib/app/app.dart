@@ -10,7 +10,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Sororidade em Jogo',
+      title: 'Empodera Digital',
       theme: tema(),
       home: const Entrada(),
     );
