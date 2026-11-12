@@ -1,0 +1,20 @@
+# Blueprint do Render: cria o banco PostgreSQL e o serviço web (site + API).
+# No painel do Render: New > Blueprint > escolha este repositório.
+databases:
+  - name: sororidade-banco
+    plan: free
+    databaseName: sororidade
+    user: sororidade
+
+services:
+  - type: web
+    name: sororidade-em-jogo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/saude
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sororidade-banco
+          property: connectionString

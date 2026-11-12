@@ -1,0 +1,12 @@
+.git
+build
+.dart_tool
+**/.dart_tool
+server/.dados-postgres
+android
+ios
+linux
+macos
+windows
+test
+*.md
