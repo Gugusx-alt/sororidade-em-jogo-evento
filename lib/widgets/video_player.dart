@@ -241,10 +241,17 @@ class _PlayerComControles extends StatelessWidget {
         return Stack(
           alignment: Alignment.center,
           children: [
-            // Toque no vídeo para pausar / continuar
-            GestureDetector(
-              onTap: alternarPlay,
-              child: VideoPlayer(controller),
+            Positioned.fill(child: VideoPlayer(controller)),
+
+            // Toque no vídeo para pausar / continuar.
+            // Fica numa camada transparente POR CIMA do vídeo: no navegador
+            // o vídeo é um elemento HTML que engole o clique, então um
+            // GestureDetector em volta dele nunca recebia o toque.
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: alternarPlay,
+              ),
             ),
             if (!valor.isPlaying)
               IgnorePointer(
