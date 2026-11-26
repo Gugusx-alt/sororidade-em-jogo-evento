@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../app/pallet.dart';
 import '../data/quizzes.dart';
+import '../jogos/apoia_ou_compete.dart';
+import '../jogos/juntas_mais_fortes.dart';
 import '../widgets/comum.dart';
 import '../widgets/video_player.dart';
 import 'perguntas.dart';
@@ -120,6 +122,9 @@ class _QuizzesState extends State<Quizzes> {
                             nomeVideo: video as String,
                           ),
                           const SizedBox(height: 20),
+                        ] else if (tipo == 'jogo' && _jogoDaLicao(numero) != null) ...[
+                          _cartaoDoJogo(numero),
+                          const SizedBox(height: 20),
                         ] else if (tipo == 'video' || tipo == 'jogo') ...[
                           _emProducao(tipo!),
                           const SizedBox(height: 20),
@@ -167,20 +172,116 @@ class _QuizzesState extends State<Quizzes> {
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => Perguntas(quiz: quiz!),
-                      ),
-                    );
-                  },
+                  onPressed: _irParaPerguntas,
                   icon: const Icon(Icons.play_arrow_rounded),
                   label: const Text('Começar missão'),
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _irParaPerguntas() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => Perguntas(quiz: quiz!)),
+    );
+  }
+
+  // Minijogo de cada lição do tipo "jogo": (nome, descrição, tela).
+  (String, String, Widget Function())? _jogoDaLicao(int numero) {
+    switch (numero) {
+      case 4:
+        return (
+          'Apoia ou compete?',
+          'Arraste cada carta: a atitude apoia a colega ou compete com ela? Acertos seguidos valem pontos extras!',
+          () => const ApoiaOuCompete(),
+        );
+      case 7:
+        return (
+          'Juntas somos mais fortes',
+          'Percorra o caminho ajudando as colegas. Cada escolha certa coloca uma colega no seu time!',
+          () => const JuntasMaisFortes(),
+        );
+    }
+    return null;
+  }
+
+  Future<void> _jogar(Widget Function() tela) async {
+    final irParaPerguntas = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => tela()),
+    );
+    if (irParaPerguntas == true && mounted) _irParaPerguntas();
+  }
+
+  // Cartão que abre o minijogo da lição
+  Widget _cartaoDoJogo(int numero) {
+    final (nome, descricao, tela) = _jogoDaLicao(numero)!;
+
+    return Material(
+      color: Pallet.roxoAmeixa,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => _jogar(tela),
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: const BoxDecoration(
+                      color: Pallet.rosaMagenta,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.sports_esports_rounded,
+                      size: 36,
+                      color: Pallet.branco,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      nome,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: Pallet.branco,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                descricao,
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.4,
+                  fontWeight: FontWeight.w500,
+                  color: Pallet.lavanda,
+                ),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => _jogar(tela),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('Jogar agora'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

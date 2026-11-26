@@ -142,7 +142,7 @@ Cada pessoa é de um jeito. Tem gente que gosta de coisas diferentes, que pensa 
     'titulo': 'Lição 4 — Apoiar em vez de competir',
     'tipoApresentacao': 'jogo',
     'conteudo': '''
-Jogo no formato do Duolingo sobre o tema "apoiar em vez de competir". A aluna arrasta várias atitudes para duas caixas: "apoia" e "compete". A cada acerto ela ganha pontos e a barra de progresso avança. As situações do jogo (como "parabenizar a colega que foi bem" ou "torcer para a colega errar") deixam a aluna treinar a diferença entre apoiar e competir antes de responder as questões.
+No jogo "Apoia ou compete?", cartas com atitudes aparecem uma de cada vez. A aluna arrasta cada carta para o lado "apoia" ou para o lado "compete". A cada acerto ela ganha pontos, e acertos seguidos valem pontos extras. As situações do jogo (como "parabenizar a colega que foi bem" ou "torcer para a colega errar") deixam a aluna treinar a diferença entre apoiar e competir antes de responder as questões.
 ''',
     'video': null,
     'perguntas': [
