@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../app/licoes.dart';
 import '../app/perfil_aluna.dart';
 import '../app/progresso.dart';
-import 'quizzes.dart';
 
 // Medalhas do perfil. Cada uma diz como é ganha.
 class Conquista {
@@ -48,7 +48,7 @@ final List<Conquista> conquistas = [
     titulo: 'Mente rápida',
     comoGanhar: 'Tire 3 estrelas em uma lição, sem errar nada.',
     icone: Icons.bolt_rounded,
-    ganhou: (p, _) => quizzes.any((q) => p.estrelasDa(q['numero'] as int) == 3),
+    ganhou: (p, _) => Licoes.instancia.todas.any((q) => p.estrelasDa(q['numero'] as int) == 3),
   ),
   Conquista(
     titulo: 'Constância',

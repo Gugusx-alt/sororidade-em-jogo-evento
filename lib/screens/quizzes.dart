@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/pallet.dart';
-import '../data/quizzes.dart';
+import '../app/licoes.dart';
 import '../jogos/apoia_ou_compete.dart';
 import '../jogos/juntas_mais_fortes.dart';
 import '../widgets/comum.dart';
@@ -32,11 +32,8 @@ class _QuizzesState extends State<Quizzes> {
     super.initState();
 
     // Tenta carregar o quiz
-    try {
-      quiz = quizzes.firstWhere(
-        (q) => q['numero'] == widget.numeroQuiz,
-      );
-    } catch (e) {
+    quiz = Licoes.instancia.porNumero(widget.numeroQuiz);
+    if (quiz == null) {
       // O quiz não foi encontrado
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -76,6 +73,7 @@ class _QuizzesState extends State<Quizzes> {
     }
 
     final numero = quiz!['numero'] as int;
+    final posicao = quiz!['posicao'] as int? ?? numero;
     final titulo = quiz!['titulo'].toString();
     final tipo = quiz!['tipoApresentacao'] as String?;
     final video = quiz!['video'];
@@ -83,7 +81,7 @@ class _QuizzesState extends State<Quizzes> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Lição $numero'),
+        title: Text('Lição $posicao'),
       ),
       body: SafeArea(
         child: Column(

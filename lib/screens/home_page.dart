@@ -2,13 +2,16 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../admin/admin_page.dart';
+import '../app/autenticacao.dart';
 import '../app/buttons.dart';
+import '../app/licoes.dart';
 import '../app/pallet.dart';
 import '../app/perfil_aluna.dart';
 import '../app/progresso.dart';
-import '../data/quizzes.dart';
 import '../widgets/avatar.dart';
 import '../widgets/comum.dart';
+import 'certificado.dart';
 import 'loja.dart';
 import 'missoes_tela.dart';
 import 'perfil.dart';
@@ -119,12 +122,27 @@ class _HomePageState extends State<HomePage> {
   Widget _trilha() {
     // Redesenha a trilha sempre que o progresso muda
     return ListenableBuilder(
-      listenable: Listenable.merge([progresso, PerfilAluna.instancia]),
+      listenable: Listenable.merge([
+        progresso,
+        PerfilAluna.instancia,
+        Licoes.instancia,
+        Autenticacao.instancia,
+      ]),
       builder: (context, _) {
+        final licoes = Licoes.instancia.todas;
         return Scaffold(
           appBar: AppBar(
             title: const Text('Empodera Digital'),
             actions: [
+              if (Autenticacao.instancia.usuario?.admin == true)
+                IconButton(
+                  tooltip: 'Área administrativa',
+                  icon: const Icon(Icons.admin_panel_settings_rounded),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const AdminPage()),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.only(right: 16),
                 child: Center(
@@ -138,7 +156,8 @@ class _HomePageState extends State<HomePage> {
             children: [
               _boasVindas(),
               const SizedBox(height: 32),
-              for (var i = 0; i < quizzes.length; i++) _itemDaTrilha(i),
+              for (var i = 0; i < licoes.length; i++) _itemDaTrilha(licoes, i),
+              _certificadoNaTrilha(licoes.length),
             ],
           ),
         );
@@ -148,7 +167,7 @@ class _HomePageState extends State<HomePage> {
 
   // Faixa "Bem-vinda" no topo com o progresso da trilha
   Widget _boasVindas() {
-    final total = quizzes.length;
+    final total = Licoes.instancia.total;
     final feitas = progresso.totalConcluidas;
 
     return Container(
@@ -212,14 +231,63 @@ class _HomePageState extends State<HomePage> {
   }
 
   // Cada lição fica deslocada para um lado, formando um caminho em zigue-zague
-  Widget _itemDaTrilha(int indice) {
+  Widget _itemDaTrilha(List<Map<String, dynamic>> licoes, int indice) {
     final deslocamento = sin(indice * pi / 2) * 70;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 28),
       child: Transform.translate(
         offset: Offset(deslocamento, 0),
-        child: Center(child: Buttons(licao: quizzes[indice])),
+        child: Center(child: Buttons(licao: licoes[indice])),
+      ),
+    );
+  }
+
+  // Fim da trilha: o certificado, liberado quando todas as lições são feitas.
+  Widget _certificadoNaTrilha(int indice) {
+    final liberado = progresso.trilhaCompleta;
+    return Transform.translate(
+      offset: Offset(sin(indice * pi / 2) * 70, 0),
+      child: Center(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => abrirCertificado(context),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(
+                  color: liberado ? Pallet.dourado : Pallet.lavanda,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: liberado
+                          ? Color.lerp(Pallet.dourado, Pallet.textoEscuro, 0.35)!
+                          : Pallet.roxoLogo.withValues(alpha: 0.35),
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  liberado ? Icons.workspace_premium_rounded : Icons.lock_rounded,
+                  size: 46,
+                  color: liberado ? Pallet.branco : Pallet.roxoLogo,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Certificado',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: liberado ? Pallet.roxoAmeixa : Pallet.roxoLogo,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

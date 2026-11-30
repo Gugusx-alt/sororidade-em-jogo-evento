@@ -18,3 +18,7 @@ services:
         fromDatabase:
           name: sororidade-banco
           property: connectionString
+      # E-mails (separados por vírgula) que viram administradores.
+      # Preencha no painel do Render.
+      - key: ADMIN_EMAILS
+        sync: false

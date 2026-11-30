@@ -10,15 +10,24 @@ class Usuaria {
   final int id;
   final String nome;
   final String email;
-  const Usuaria({required this.id, required this.nome, required this.email});
+  // Pode abrir a área administrativa (usuárias e lições).
+  final bool admin;
+  const Usuaria({
+    required this.id,
+    required this.nome,
+    required this.email,
+    this.admin = false,
+  });
 
   factory Usuaria.deJson(Map<String, dynamic> json) => Usuaria(
         id: json['id'] as int,
         nome: json['nome'] as String? ?? '',
         email: json['email'] as String? ?? '',
+        admin: json['admin'] == true,
       );
 
-  Map<String, dynamic> paraJson() => {'id': id, 'nome': nome, 'email': email};
+  Map<String, dynamic> paraJson() =>
+      {'id': id, 'nome': nome, 'email': email, 'admin': admin};
 }
 
 // Login da aluna por e-mail e senha, pela API própria (PostgreSQL).

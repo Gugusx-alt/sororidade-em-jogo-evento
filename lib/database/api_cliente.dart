@@ -41,16 +41,28 @@ class ApiCliente {
   Future<dynamic> patch(String caminho, Object? corpo) => _enviar('PATCH', caminho, corpo);
   Future<dynamic> delete(String caminho) => _enviar('DELETE', caminho);
 
-  Future<dynamic> _enviar(String metodo, String caminho, [Object? corpo]) async {
+  // Envia um arquivo (vídeo) como corpo do pedido. Pode demorar bastante.
+  Future<dynamic> enviarArquivo(String caminho, Uint8List bytes, String tipo) =>
+      _enviar('POST', caminho, null, (bytes, tipo));
+
+  Future<dynamic> _enviar(
+    String metodo,
+    String caminho, [
+    Object? corpo,
+    (Uint8List, String)? arquivo,
+  ]) async {
     final pedido = http.Request(metodo, Uri.parse('$urlBase$caminho'));
-    pedido.headers['content-type'] = 'application/json';
+    pedido.headers['content-type'] = arquivo?.$2 ?? 'application/json';
     if (token != null) pedido.headers['authorization'] = 'Bearer $token';
     if (corpo != null) pedido.body = jsonEncode(corpo);
+    if (arquivo != null) pedido.bodyBytes = arquivo.$1;
 
     final http.Response resposta;
     try {
       resposta = await http.Response.fromStream(
-        await _cliente.send(pedido).timeout(_tempoLimite),
+        await _cliente
+            .send(pedido)
+            .timeout(arquivo == null ? _tempoLimite : const Duration(minutes: 10)),
       );
     } on TimeoutException {
       throw const ErroApi.semConexao();

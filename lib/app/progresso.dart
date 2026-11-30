@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../database/database_helper.dart';
 import 'autenticacao.dart';
+import 'licoes.dart';
 
 class Progresso extends ChangeNotifier {
   Progresso._();
@@ -45,13 +46,28 @@ class Progresso extends ChangeNotifier {
 
   int estrelasDa(int numero) => _estrelas[numero] ?? 0;
 
+  // Só contam as lições que estão na trilha agora (o admin pode ter
+  // excluído alguma).
+  Iterable<int> get _naTrilha =>
+      Licoes.instancia.todas.map((l) => l['numero'] as int);
+
   int get totalEstrelas =>
-      _estrelas.values.fold(0, (soma, e) => soma + e);
+      _naTrilha.fold(0, (soma, n) => soma + estrelasDa(n));
 
-  int get totalConcluidas => _estrelas.length;
+  int get totalConcluidas => _naTrilha.where(concluida).length;
 
-  bool liberada(int numero) =>
-      numero == 1 || concluida(numero - 1);
+  // Concluiu todas as lições da trilha: ganha o certificado.
+  bool get trilhaCompleta =>
+      Licoes.instancia.total > 0 && totalConcluidas == Licoes.instancia.total;
+
+  // A primeira lição está sempre liberada; as outras, quando a anterior
+  // (na ordem da trilha) foi concluída.
+  bool liberada(int numero) {
+    final todas = Licoes.instancia.todas;
+    final i = todas.indexWhere((l) => l['numero'] == numero);
+    if (i < 0) return false;
+    return i == 0 || concluida(todas[i - 1]['numero'] as int);
+  }
 
   // Apaga o progresso da memória (quando a aluna sai da conta),
   // para a próxima aluna do mesmo aparelho não ver o progresso dela.

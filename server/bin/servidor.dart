@@ -13,6 +13,8 @@ import 'package:sororidade_servidor/banco.dart';
 //   DATABASE_URL  endereço do PostgreSQL
 //                 (padrão: postgresql://sororidade@localhost:5433/sororidade?sslmode=disable)
 //   PORT          porta (padrão: 8787)
+//   ADMIN_EMAILS  e-mails (separados por vírgula) que viram administradores.
+//                 A conta pode ser criada antes ou depois, pelo cadastro.
 //   WEB_DIR       pasta do `flutter build web`. Se definida, o mesmo servidor
 //                 entrega o site, e o app conversa com a API na mesma origem.
 Future<void> main() async {
@@ -22,8 +24,14 @@ Future<void> main() async {
   final porta = int.tryParse(env['PORT'] ?? '') ?? 8787;
   final pastaWeb = env['WEB_DIR'];
 
-  final banco = await abrirBanco(_limparUrl(url));
-  final raiz = Router()..mount('/api/', Api(banco).handler);
+  final admins = (env['ADMIN_EMAILS'] ?? '')
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .where((e) => e.isNotEmpty)
+      .toSet();
+
+  final banco = await abrirBanco(_limparUrl(url), admins: admins);
+  final raiz = Router()..mount('/api/', Api(banco, admins: admins).handler);
 
   if (pastaWeb != null && pastaWeb.isNotEmpty) {
     if (!Directory(pastaWeb).existsSync()) {

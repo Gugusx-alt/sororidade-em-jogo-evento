@@ -5,6 +5,8 @@ import 'package:video_player/video_player.dart';
 import '../app/pallet.dart';
 
 class VideoWidget extends StatefulWidget {
+  // Nome do arquivo em assets/videos/ ou o endereço (http...) de um vídeo
+  // enviado pela área administrativa.
   final String nomeVideo;
 
   const VideoWidget({super.key, required this.nomeVideo});
@@ -31,9 +33,10 @@ class _VideoWidgetState extends State<VideoWidget> {
   }
 
   Future<void> iniciarVideo() async {
-    controller = VideoPlayerController.asset(
-      'assets/videos/${widget.nomeVideo}',
-    );
+    final nome = widget.nomeVideo;
+    controller = nome.startsWith('http://') || nome.startsWith('https://')
+        ? VideoPlayerController.networkUrl(Uri.parse(nome))
+        : VideoPlayerController.asset('assets/videos/$nome');
 
     try {
       await controller.initialize();

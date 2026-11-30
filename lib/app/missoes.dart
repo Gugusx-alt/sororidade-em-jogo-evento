@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../data/quizzes.dart';
 import '../database/database_helper.dart';
 import '../violencia_digital/dados.dart';
 import '../violencia_digital/historias_lidas.dart';
 import '../violencia_digital/progresso_detetive.dart';
 import 'autenticacao.dart';
+import 'licoes.dart';
 import 'perfil_aluna.dart';
 import 'progresso.dart';
 
@@ -79,6 +79,7 @@ class Missoes extends ChangeNotifier {
   // Toda a atividade que faz uma missão andar.
   Listenable get atividade => Listenable.merge([
     this,
+    Licoes.instancia,
     Progresso.instancia,
     ProgressoDetetive.instancia,
     HistoriasLidas.instancia,
@@ -188,7 +189,9 @@ class Missoes extends ChangeNotifier {
     ),
   ];
 
-  final List<Missao> jornada = [
+  // Getter (e não lista fixa) porque o total de lições muda quando o admin
+  // cria ou exclui uma lição.
+  List<Missao> get jornada => [
     Missao(
       id: 'jornada_primeira_licao',
       titulo: 'Primeiros passos',
@@ -216,9 +219,9 @@ class Missoes extends ChangeNotifier {
     Missao(
       id: 'jornada_trilha_completa',
       titulo: 'Trilha completa',
-      descricao: 'Conclua todas as ${quizzes.length} lições.',
+      descricao: 'Conclua todas as ${Licoes.instancia.total} lições.',
       icone: Icons.emoji_events_rounded,
-      meta: quizzes.length,
+      meta: Licoes.instancia.total,
       gemas: 60,
       xp: 150,
       diaria: false,

@@ -36,6 +36,44 @@ loja) e XP. A cada 100 XP a aluna sobe um nível; o nível e o XP aparecem tamb�
 Perfil. O botão Ir leva para onde a missão é feita. O ícone da aba mostra quantas
 recompensas estão esperando. As missões ficam em `lib/app/missoes.dart`.
 
+## Certificado digital
+
+Quem conclui todas as lições da trilha (as 7 do app e as criadas pela área
+administrativa) ganha um certificado digital. Ele aparece no fim da trilha (o
+cadeado vira uma medalha) e em Perfil > Meu certificado, com o botão para baixar
+em PDF.
+
+O servidor confere se todas as lições foram feitas antes de emitir. Cada
+certificado tem um código (tipo `K7QM-3XPA`) impresso no PDF; qualquer pessoa pode
+conferir se ele é verdadeiro em `/api/certificados/<código>`. A tela está em
+`lib/screens/certificado.dart`.
+
+## Área administrativa
+
+Contas de administradora veem o ícone de escudo no topo da trilha e a opção
+"Área administrativa" no Perfil. Ali há duas abas:
+
+- **Usuárias**: lista todas as contas (com quantas lições cada uma fez e se já
+  tem certificado), cria contas novas, define uma nova senha, dá ou tira o acesso
+  de admin e exclui contas (junto com todo o progresso).
+- **Lições**: lista a trilha e cria lições novas, que entram depois das lições do
+  app. A lição pode ser de **texto** (o texto aparece antes das perguntas) ou de
+  **vídeo** (o vídeo é enviado na hora, MP4 ou WebM até 80 MB, com um resumo
+  opcional). Depois vêm as perguntas, cada uma com 2 a 4 alternativas e a certa
+  marcada. As lições criadas aqui podem ser excluídas; as do app, não.
+
+Os vídeos enviados ficam no próprio PostgreSQL (tabela `videos`), para não se
+perderem a cada deploy no Render. O código está em `lib/admin/`.
+
+**Como criar a primeira administradora:** defina a variável `ADMIN_EMAILS` na
+API com um ou mais e-mails separados por vírgula. Essas contas viram admin quando
+a API sobe (se já existirem) ou quando se cadastram. Depois disso, as próprias
+admins podem dar acesso a outras pessoas pelo app.
+
+```
+ADMIN_EMAILS=professora@escola.com dart run bin/servidor.dart
+```
+
 ## Banco de dados (PostgreSQL)
 
 Esta versão não usa o Firebase: contas, progresso da trilha, perfil e o quiz
@@ -43,7 +81,7 @@ Detetive Virtual ficam num PostgreSQL próprio, através de uma API em Dart na p
 `server/`. Assim o Firebase do app original não recebe nada desta versão.
 
 Tabelas: `usuarias`, `sessoes`, `perfis`, `tentativas`, `respostas_detetive`,
-`historias_lidas` e `missoes_resgatadas`.
+`historias_lidas`, `missoes_resgatadas`, `licoes`, `videos` e `certificados`.
 Elas são criadas sozinhas quando a API sobe. As senhas ficam com hash PBKDF2.
 
 Como o login agora é próprio, saíram o "Entrar com Google" e o "Esqueci minha
@@ -111,6 +149,6 @@ dia do evento, vale passar o serviço para o plano pago mais barato.
 ### Em outro lugar
 
 Qualquer serviço que rode Docker funciona (Railway, Fly.io, um VPS...). Basta
-definir `DATABASE_URL` com a URL do PostgreSQL. Sem `sslmode` na URL a conexão usa
+definir `DATABASE_URL` com a URL do PostgreSQL (e `ADMIN_EMAILS`, para ter a primeira admin). Sem `sslmode` na URL a conexão usa
 SSL; para um banco sem SSL, acrescente `?sslmode=disable`. O servidor escuta na
 porta da variável `PORT` (padrão 8080 na imagem).

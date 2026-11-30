@@ -6,8 +6,9 @@ import '../app/pallet.dart';
 
 // "Lição 1 — O que é sororidade?" -> "O que é sororidade?"
 String tituloCurto(String titulo) {
-  final partes = titulo.split('—');
-  return partes.length > 1 ? partes.last.trim() : titulo;
+  // Só o primeiro travessão separa "Lição N" do nome (o nome pode ter outro).
+  final i = titulo.indexOf('—');
+  return i >= 0 ? titulo.substring(i + 1).trim() : titulo;
 }
 
 IconData iconeDoTipo(String? tipo) {

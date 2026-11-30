@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/autenticacao.dart';
+import '../app/licoes.dart';
 import '../app/pallet.dart';
 import '../app/perfil_aluna.dart';
 import '../app/progresso.dart';
@@ -43,6 +44,7 @@ class _Logada extends StatefulWidget {
 
 class _LogadaState extends State<_Logada> {
   late final Future<void> _carregando = Future.wait([
+    Licoes.instancia.carregar(),
     Progresso.instancia.carregar(),
     PerfilAluna.instancia.carregar(),
     ProgressoDetetive.instancia.carregar(),

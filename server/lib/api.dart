@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:postgres/postgres.dart';
 import 'package:shelf/shelf.dart';
@@ -25,11 +27,38 @@ import 'senha.dart';
 //   POST   /historias/{n}/lida
 //   GET    /missoes                                     -> [{missao_id, periodo, gemas, xp}]
 //   POST   /missoes/resgatar     {missao_id, periodo, gemas, xp}
+//   GET    /licoes                                      -> [lição criada pelo admin]
+//   POST   /certificado                                 -> {codigo, emitido_em, nome}
+//
+// Rotas públicas (sem login):
+//   GET    /videos/{id}                                 -> o vídeo (aceita Range)
+//   GET    /certificados/{codigo}                       -> {nome, emitido_em}
+//
+// Rotas da área administrativa (só para quem tem admin = true):
+//   GET    /admin/usuarias                              -> [{id, nome, email, admin, ...}]
+//   POST   /admin/usuarias       {nome, email, senha, admin}
+//   PATCH  /admin/usuarias/{id}  {admin?, senha?}
+//   DELETE /admin/usuarias/{id}
+//   POST   /admin/videos?nome=   (corpo = bytes do vídeo) -> {id}
+//   POST   /admin/licoes         {titulo, tipo, conteudo, video_id, perguntas}
+//   DELETE /admin/licoes/{id}
 //
 // Rotas fora de /auth precisam do cabeçalho "Authorization: Bearer <token>".
 class Api {
   final Pool banco;
-  Api(this.banco);
+
+  // E-mails que sempre entram como administradores (ADMIN_EMAILS).
+  final Set<String> admins;
+
+  Api(this.banco, {this.admins = const {}});
+
+  // Lições que já vêm no app (lib/data/quizzes.dart). As criadas pelo admin
+  // usam lesson_id = 1000 + id e são somadas a estas para o certificado.
+  static const licoesFixas = [1, 2, 3, 4, 5, 6, 7];
+  static const deslocamentoLicao = 1000;
+
+  // Tamanho máximo de um vídeo enviado pelo admin.
+  static const maxVideo = 80 * 1024 * 1024;
 
   Handler get handler {
     final r = Router()
@@ -50,7 +79,18 @@ class Api {
       ..get('/historias/lidas', _logada(_buscarLidas))
       ..post('/historias/<nivel>/lida', _logadaNivel(_marcarLida))
       ..get('/missoes', _logada(_buscarResgates))
-      ..post('/missoes/resgatar', _logada(_resgatar));
+      ..post('/missoes/resgatar', _logada(_resgatar))
+      ..get('/licoes', _logada(_listarLicoes))
+      ..post('/certificado', _logada(_emitirCertificado))
+      ..get('/certificados/<codigo>', _verificarCertificado)
+      ..get('/videos/<id>', _servirVideo)
+      ..get('/admin/usuarias', _admin(_listarUsuarias))
+      ..post('/admin/usuarias', _admin(_criarUsuaria))
+      ..patch('/admin/usuarias/<id>', _adminComId(_alterarUsuaria))
+      ..delete('/admin/usuarias/<id>', _adminComId(_excluirUsuaria))
+      ..post('/admin/videos', _admin(_receberVideo))
+      ..post('/admin/licoes', _admin(_criarLicao))
+      ..delete('/admin/licoes/<id>', _adminComId(_excluirLicao));
 
     return const Pipeline()
         .addMiddleware(_cors())
@@ -80,18 +120,7 @@ class Api {
       return _erro(409, 'Já existe uma conta com esse e-mail. Tente entrar.');
     }
 
-    final linhas = await banco.execute(
-      Sql.named(
-        'INSERT INTO usuarias (nome, email, senha_hash) VALUES (@nome, @email, @hash) '
-        'RETURNING id, nome, email',
-      ),
-      parameters: {
-        'nome': nome,
-        'email': email,
-        'hash': gerarHashDeSenha(senha),
-      },
-    );
-    final usuaria = linhas.first.toColumnMap();
+    final usuaria = await _inserirUsuaria(nome, email, senha, admins.contains(email));
     return _json({
       'token': await _novaSessao(usuaria['id'] as int),
       'usuaria': usuaria,
@@ -105,7 +134,7 @@ class Api {
 
     final linhas = await banco.execute(
       Sql.named(
-        'SELECT id, nome, email, senha_hash FROM usuarias WHERE email = @email',
+        'SELECT id, nome, email, admin, senha_hash FROM usuarias WHERE email = @email',
       ),
       parameters: {'email': email},
     );
@@ -185,7 +214,7 @@ class Api {
 
   Future<Map<String, dynamic>> _usuaria(int id) async {
     final linhas = await banco.execute(
-      Sql.named('SELECT id, nome, email FROM usuarias WHERE id = @id'),
+      Sql.named('SELECT id, nome, email, admin FROM usuarias WHERE id = @id'),
       parameters: {'id': id},
     );
     return linhas.first.toColumnMap();
@@ -364,6 +393,385 @@ class Api {
     return _json({'ok': true});
   }
 
+  // ---------- lições criadas pelo admin ----------
+
+  Future<Response> _listarLicoes(Request req, int id) async {
+    final linhas = await banco.execute(
+      'SELECT id, titulo, tipo, conteudo, video_id, perguntas FROM licoes ORDER BY id',
+    );
+    return _json([
+      for (final l in linhas)
+        {
+          ...l.toColumnMap(),
+          'numero': deslocamentoLicao + (l.toColumnMap()['id'] as int),
+        },
+    ]);
+  }
+
+  Future<Response> _criarLicao(Request req, int adminId) async {
+    final corpo = await _corpo(req);
+    final titulo = (corpo['titulo'] as String? ?? '').trim();
+    final tipo = corpo['tipo'];
+    final conteudo = (corpo['conteudo'] as String? ?? '').trim();
+    final videoId = corpo['video_id'];
+    final perguntas = corpo['perguntas'];
+
+    if (titulo.isEmpty) return _erro(400, 'Dê um título para a lição.');
+    if (tipo != 'texto' && tipo != 'video') {
+      return _erro(400, 'Escolha se a lição é de texto ou de vídeo.');
+    }
+    if (tipo == 'texto' && conteudo.isEmpty) {
+      return _erro(400, 'Escreva o texto da lição.');
+    }
+    if (tipo == 'video') {
+      if (videoId is! int) return _erro(400, 'Envie o vídeo da lição.');
+      final existe = await banco.execute(
+        Sql.named('SELECT 1 FROM videos WHERE id = @id'),
+        parameters: {'id': videoId},
+      );
+      if (existe.isEmpty) return _erro(400, 'O vídeo não foi encontrado. Envie de novo.');
+    }
+    final problema = _conferirPerguntas(perguntas);
+    if (problema != null) return _erro(400, problema);
+
+    final linhas = await banco.execute(
+      Sql.named(
+        'INSERT INTO licoes (titulo, tipo, conteudo, video_id, perguntas) '
+        'VALUES (@t, @tipo, @c, @v, @p) RETURNING id',
+      ),
+      parameters: {
+        't': titulo,
+        'tipo': tipo,
+        'c': conteudo,
+        'v': tipo == 'video' ? videoId : null,
+        'p': TypedValue(Type.jsonb, perguntas),
+      },
+    );
+    return _json({'id': linhas.first.toColumnMap()['id']});
+  }
+
+  // Devolve a mensagem de erro, ou null se as perguntas estão certas.
+  static String? _conferirPerguntas(Object? perguntas) {
+    if (perguntas is! List || perguntas.isEmpty) {
+      return 'A lição precisa ter pelo menos uma pergunta.';
+    }
+    if (perguntas.length > 20) return 'Use no máximo 20 perguntas.';
+    for (var i = 0; i < perguntas.length; i++) {
+      final p = perguntas[i];
+      final n = i + 1;
+      if (p is! Map) return 'A pergunta $n está inválida.';
+      final enunciado = p['enunciado'];
+      final alternativas = p['alternativas'];
+      final correta = p['respostaCorreta'];
+      if (enunciado is! String || enunciado.trim().isEmpty) {
+        return 'Escreva o enunciado da pergunta $n.';
+      }
+      if (alternativas is! List ||
+          alternativas.length < 2 ||
+          alternativas.length > 4 ||
+          alternativas.any((a) => a is! String || a.trim().isEmpty)) {
+        return 'A pergunta $n precisa de 2 a 4 alternativas preenchidas.';
+      }
+      if (correta is! int || correta < 0 || correta >= alternativas.length) {
+        return 'Marque a alternativa certa da pergunta $n.';
+      }
+    }
+    return null;
+  }
+
+  Future<Response> _excluirLicao(Request req, int adminId, int id) async {
+    final linhas = await banco.execute(
+      Sql.named('DELETE FROM licoes WHERE id = @id RETURNING video_id'),
+      parameters: {'id': id},
+    );
+    if (linhas.isEmpty) return _erro(404, 'Lição não encontrada.');
+    final videoId = linhas.first.toColumnMap()['video_id'];
+    if (videoId != null) {
+      await banco.execute(
+        Sql.named('DELETE FROM videos WHERE id = @id'),
+        parameters: {'id': videoId},
+      );
+    }
+    return _json({'ok': true});
+  }
+
+  // ---------- vídeos ----------
+
+  Future<Response> _receberVideo(Request req, int adminId) async {
+    final tipo = (req.headers['content-type'] ?? '').split(';').first.trim();
+    if (!tipo.startsWith('video/')) {
+      return _erro(400, 'Escolha um arquivo de vídeo (MP4 ou WebM).');
+    }
+    final nome = req.url.queryParameters['nome']?.trim();
+
+    final bytes = BytesBuilder(copy: false);
+    await for (final pedaco in req.read()) {
+      bytes.add(pedaco);
+      if (bytes.length > maxVideo) {
+        return _erro(413, 'O vídeo passa de ${maxVideo ~/ (1024 * 1024)} MB. Envie um menor.');
+      }
+    }
+    if (bytes.isEmpty) return _erro(400, 'O arquivo está vazio.');
+
+    final linhas = await banco.execute(
+      Sql.named(
+        'INSERT INTO videos (nome, tipo, dados) VALUES (@n, @t, @d) RETURNING id',
+      ),
+      parameters: {
+        'n': (nome == null || nome.isEmpty) ? 'video' : nome,
+        't': tipo,
+        'd': TypedValue(Type.byteArray, bytes.takeBytes()),
+      },
+    );
+    return _json({'id': linhas.first.toColumnMap()['id']});
+  }
+
+  // Entrega o vídeo aos pedaços (cabeçalho Range), como o navegador espera
+  // para poder avançar e voltar.
+  Future<Response> _servirVideo(Request req, String idTexto) async {
+    final id = int.tryParse(idTexto);
+    if (id == null) return Response.notFound(null);
+    final info = await banco.execute(
+      Sql.named('SELECT tipo, octet_length(dados) AS tamanho FROM videos WHERE id = @id'),
+      parameters: {'id': id},
+    );
+    if (info.isEmpty) return Response.notFound(null);
+    final tipo = info.first.toColumnMap()['tipo'] as String;
+    final tamanho = info.first.toColumnMap()['tamanho'] as int;
+
+    const maxPedaco = 4 * 1024 * 1024;
+    var inicio = 0;
+    var fim = tamanho - 1;
+    var parcial = false;
+
+    final range = RegExp(r'^bytes=(\d*)-(\d*)$').firstMatch(req.headers['range'] ?? '');
+    if (range != null) {
+      parcial = true;
+      final a = range.group(1)!;
+      final b = range.group(2)!;
+      if (a.isEmpty && b.isNotEmpty) {
+        inicio = max(0, tamanho - int.parse(b)); // últimos N bytes
+      } else {
+        inicio = int.tryParse(a) ?? 0;
+        if (b.isNotEmpty) fim = min(int.parse(b), tamanho - 1);
+      }
+      if (inicio >= tamanho || inicio > fim) {
+        return Response(416, headers: {'content-range': 'bytes */$tamanho'});
+      }
+      fim = min(fim, inicio + maxPedaco - 1);
+    }
+
+    final dados = await banco.execute(
+      Sql.named('SELECT substring(dados from @ini for @n) AS parte FROM videos WHERE id = @id'),
+      parameters: {'id': id, 'ini': inicio + 1, 'n': fim - inicio + 1},
+    );
+    final parte = dados.first.toColumnMap()['parte'] as List<int>;
+
+    return Response(
+      parcial ? 206 : 200,
+      body: parte,
+      headers: {
+        'content-type': tipo,
+        'accept-ranges': 'bytes',
+        'content-length': '${parte.length}',
+        'cache-control': 'public, max-age=86400',
+        if (parcial) 'content-range': 'bytes $inicio-$fim/$tamanho',
+      },
+    );
+  }
+
+  // ---------- certificado ----------
+
+  Future<Response> _emitirCertificado(Request req, int id) async {
+    final existente = await _certificadoDa(id);
+    if (existente != null) return _json(existente);
+
+    final extras = await banco.execute('SELECT id FROM licoes');
+    final todas = {
+      ...licoesFixas,
+      for (final l in extras) deslocamentoLicao + (l.toColumnMap()['id'] as int),
+    };
+    final feitas = await banco.execute(
+      Sql.named('SELECT DISTINCT lesson_id FROM tentativas WHERE usuaria_id = @id'),
+      parameters: {'id': id},
+    );
+    final concluidas = {for (final l in feitas) l.toColumnMap()['lesson_id'] as int};
+    final faltam = todas.difference(concluidas).length;
+    if (faltam > 0) {
+      return _erro(
+        403,
+        faltam == 1
+            ? 'Falta 1 lição para ganhar o certificado.'
+            : 'Faltam $faltam lições para ganhar o certificado.',
+      );
+    }
+
+    // Tenta de novo no caso (raríssimo) de o código sorteado já existir.
+    for (var tentativa = 0; tentativa < 5; tentativa++) {
+      final linhas = await banco.execute(
+        Sql.named(
+          'INSERT INTO certificados (usuaria_id, codigo) VALUES (@id, @c) '
+          'ON CONFLICT DO NOTHING RETURNING 1',
+        ),
+        parameters: {'id': id, 'c': _novoCodigo()},
+      );
+      if (linhas.isNotEmpty) break;
+      final ja = await _certificadoDa(id);
+      if (ja != null) return _json(ja);
+    }
+    return _json(await _certificadoDa(id));
+  }
+
+  Future<Map<String, dynamic>?> _certificadoDa(int id) async {
+    final linhas = await banco.execute(
+      Sql.named(
+        'SELECT c.codigo, c.emitido_em, u.nome FROM certificados c '
+        'JOIN usuarias u ON u.id = c.usuaria_id WHERE c.usuaria_id = @id',
+      ),
+      parameters: {'id': id},
+    );
+    if (linhas.isEmpty) return null;
+    final m = linhas.first.toColumnMap();
+    return {
+      'codigo': m['codigo'],
+      'nome': m['nome'],
+      'emitido_em': (m['emitido_em'] as DateTime).toUtc().toIso8601String(),
+    };
+  }
+
+  // Qualquer pessoa pode conferir se um certificado é verdadeiro pelo código.
+  Future<Response> _verificarCertificado(Request req, String codigo) async {
+    final linhas = await banco.execute(
+      Sql.named(
+        'SELECT u.nome, c.emitido_em FROM certificados c '
+        'JOIN usuarias u ON u.id = c.usuaria_id WHERE c.codigo = @c',
+      ),
+      parameters: {'c': codigo.trim().toUpperCase()},
+    );
+    if (linhas.isEmpty) return _erro(404, 'Certificado não encontrado.');
+    final m = linhas.first.toColumnMap();
+    return _json({
+      'valido': true,
+      'nome': m['nome'],
+      'emitido_em': (m['emitido_em'] as DateTime).toUtc().toIso8601String(),
+    });
+  }
+
+  // Código tipo "K7QM-3XPA", sem letras que se confundem (O/0, I/1).
+  static String _novoCodigo() {
+    const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final r = Random.secure();
+    String bloco() => List.generate(4, (_) => letras[r.nextInt(letras.length)]).join();
+    return '${bloco()}-${bloco()}';
+  }
+
+  // ---------- usuárias (área administrativa) ----------
+
+  Future<Response> _listarUsuarias(Request req, int adminId) async {
+    final linhas = await banco.execute(
+      'SELECT u.id, u.nome, u.email, u.admin, u.criado_em, '
+      '(SELECT COUNT(DISTINCT lesson_id) FROM tentativas t WHERE t.usuaria_id = u.id) AS licoes, '
+      'EXISTS (SELECT 1 FROM certificados c WHERE c.usuaria_id = u.id) AS certificado '
+      'FROM usuarias u ORDER BY u.nome, u.id',
+    );
+    return _json([
+      for (final l in linhas)
+        {
+          ...l.toColumnMap(),
+          'criado_em': (l.toColumnMap()['criado_em'] as DateTime).toUtc().toIso8601String(),
+        },
+    ]);
+  }
+
+  Future<Response> _criarUsuaria(Request req, int adminId) async {
+    final corpo = await _corpo(req);
+    final nome = (corpo['nome'] as String? ?? '').trim();
+    final email = _email(corpo['email']);
+    final senha = corpo['senha'] as String? ?? '';
+    final admin = corpo['admin'] == true;
+
+    if (nome.isEmpty) return _erro(400, 'Digite o nome.');
+    if (!email.contains('@')) return _erro(400, 'Esse e-mail não parece válido.');
+    if (senha.length < 6) {
+      return _erro(400, 'A senha precisa ter pelo menos 6 caracteres.');
+    }
+    final existe = await banco.execute(
+      Sql.named('SELECT 1 FROM usuarias WHERE email = @email'),
+      parameters: {'email': email},
+    );
+    if (existe.isNotEmpty) return _erro(409, 'Já existe uma conta com esse e-mail.');
+
+    return _json(await _inserirUsuaria(nome, email, senha, admin));
+  }
+
+  Future<Response> _alterarUsuaria(Request req, int adminId, int id) async {
+    final corpo = await _corpo(req);
+    final admin = corpo['admin'];
+    final senha = corpo['senha'];
+
+    if (admin is bool) {
+      if (id == adminId && !admin) {
+        return _erro(400, 'Você não pode tirar o seu próprio acesso de administrador.');
+      }
+      await banco.execute(
+        Sql.named('UPDATE usuarias SET admin = @a WHERE id = @id'),
+        parameters: {'a': admin, 'id': id},
+      );
+    }
+    if (senha != null) {
+      if (senha is! String || senha.length < 6) {
+        return _erro(400, 'A senha precisa ter pelo menos 6 caracteres.');
+      }
+      await banco.execute(
+        Sql.named('UPDATE usuarias SET senha_hash = @h WHERE id = @id'),
+        parameters: {'h': gerarHashDeSenha(senha), 'id': id},
+      );
+      // Quem estava logado com a senha antiga precisa entrar de novo.
+      await banco.execute(
+        Sql.named('DELETE FROM sessoes WHERE usuaria_id = @id'),
+        parameters: {'id': id},
+      );
+    }
+    final linhas = await banco.execute(
+      Sql.named('SELECT id, nome, email, admin FROM usuarias WHERE id = @id'),
+      parameters: {'id': id},
+    );
+    if (linhas.isEmpty) return _erro(404, 'Usuária não encontrada.');
+    return _json(linhas.first.toColumnMap());
+  }
+
+  Future<Response> _excluirUsuaria(Request req, int adminId, int id) async {
+    if (id == adminId) return _erro(400, 'Você não pode excluir a sua própria conta.');
+    // As outras tabelas apagam junto (ON DELETE CASCADE).
+    final linhas = await banco.execute(
+      Sql.named('DELETE FROM usuarias WHERE id = @id RETURNING 1'),
+      parameters: {'id': id},
+    );
+    if (linhas.isEmpty) return _erro(404, 'Usuária não encontrada.');
+    return _json({'ok': true});
+  }
+
+  Future<Map<String, dynamic>> _inserirUsuaria(
+    String nome,
+    String email,
+    String senha,
+    bool admin,
+  ) async {
+    final linhas = await banco.execute(
+      Sql.named(
+        'INSERT INTO usuarias (nome, email, senha_hash, admin) '
+        'VALUES (@nome, @email, @hash, @admin) RETURNING id, nome, email, admin',
+      ),
+      parameters: {
+        'nome': nome,
+        'email': email,
+        'hash': gerarHashDeSenha(senha),
+        'admin': admin,
+      },
+    );
+    return linhas.first.toColumnMap();
+  }
+
   // ---------- utilidades ----------
 
   // Só deixa passar quem mandou um token de sessão válido.
@@ -383,6 +791,35 @@ class Api {
       if (n == null || n < 0) return _erro(400, 'Nível inválido.');
       return rota(req, id, n);
     };
+  }
+
+  // Só deixa passar administradores.
+  Handler _admin(Future<Response> Function(Request, int) rota) {
+    return (Request req) async {
+      final id = await _usuariaDoToken(req);
+      if (id == null) return _erro(401, 'Sessão expirada. Entre de novo.');
+      if (!await _ehAdmin(id)) return _erro(403, 'Só administradores podem fazer isso.');
+      return rota(req, id);
+    };
+  }
+
+  Function _adminComId(Future<Response> Function(Request, int, int) rota) {
+    return (Request req, String alvo) async {
+      final id = await _usuariaDoToken(req);
+      if (id == null) return _erro(401, 'Sessão expirada. Entre de novo.');
+      if (!await _ehAdmin(id)) return _erro(403, 'Só administradores podem fazer isso.');
+      final n = int.tryParse(alvo);
+      if (n == null) return _erro(400, 'Identificador inválido.');
+      return rota(req, id, n);
+    };
+  }
+
+  Future<bool> _ehAdmin(int id) async {
+    final linhas = await banco.execute(
+      Sql.named('SELECT admin FROM usuarias WHERE id = @id'),
+      parameters: {'id': id},
+    );
+    return linhas.isNotEmpty && linhas.first.toColumnMap()['admin'] == true;
   }
 
   Future<int?> _usuariaDoToken(Request req) async {
@@ -429,7 +866,8 @@ class Api {
     const cabecalhos = {
       'access-control-allow-origin': '*',
       'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-      'access-control-allow-headers': 'authorization, content-type',
+      'access-control-allow-headers': 'authorization, content-type, range',
+      'access-control-expose-headers': 'content-range, accept-ranges, content-length',
     };
     return (inner) => (req) async {
       if (req.method == 'OPTIONS')

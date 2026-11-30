@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../admin/admin_page.dart';
 import '../app/autenticacao.dart';
+import '../app/licoes.dart';
 import '../app/pallet.dart';
 import '../app/perfil_aluna.dart';
 import '../app/progresso.dart';
 import '../data/conquistas.dart';
 import '../widgets/avatar.dart';
+import 'certificado.dart';
 import 'configuracoes.dart';
 import 'editar_perfil.dart';
 import 'loja.dart';
@@ -26,7 +29,7 @@ class Perfil extends StatelessWidget {
 
     // Atualiza as estatísticas sempre que o progresso ou o perfil muda
     return ListenableBuilder(
-      listenable: Listenable.merge([progresso, perfil, Missoes.instancia]),
+      listenable: Listenable.merge([progresso, perfil, Missoes.instancia, Licoes.instancia]),
       builder: (context, _) {
         final ganhas = conquistas.where((c) => c.ganhou(progresso, perfil)).length;
 
@@ -126,6 +129,7 @@ class Perfil extends StatelessWidget {
     ProgressoDetetive.instancia.limpar();
     HistoriasLidas.instancia.limpar();
     Missoes.instancia.limpar();
+    Licoes.instancia.limpar();
   }
 
   Widget _titulo(String texto) {
@@ -320,6 +324,14 @@ class Perfil extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
+          _opcao(
+            Icons.workspace_premium_rounded,
+            Progresso.instancia.trilhaCompleta
+                ? 'Meu certificado'
+                : 'Certificado (${Progresso.instancia.totalConcluidas} de ${Licoes.instancia.total} lições)',
+            () => abrirCertificado(context),
+          ),
+          const Divider(height: 1, color: Pallet.lavanda),
           _opcao(Icons.checkroom_rounded, 'Loja de roupinhas',
               () => _abrir(context, const Loja())),
           const Divider(height: 1, color: Pallet.lavanda),
@@ -327,6 +339,11 @@ class Perfil extends StatelessWidget {
               () => _abrir(context, const Configuracoes())),
           const Divider(height: 1, color: Pallet.lavanda),
           _opcao(Icons.info_rounded, 'Sobre o projeto', () => _abrir(context, const Sobre())),
+          if (Autenticacao.instancia.usuario?.admin == true) ...[
+            const Divider(height: 1, color: Pallet.lavanda),
+            _opcao(Icons.admin_panel_settings_rounded, 'Área administrativa',
+                () => _abrir(context, const AdminPage())),
+          ],
           // Sem servidor (testes) não há conta para sair.
           if (Autenticacao.instancia.disponivel) ...[
             const Divider(height: 1, color: Pallet.lavanda),
