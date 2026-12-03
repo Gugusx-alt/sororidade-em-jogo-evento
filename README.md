@@ -38,7 +38,7 @@ recompensas estão esperando. As missões ficam em `lib/app/missoes.dart`.
 
 ## Certificado digital
 
-Quem conclui todas as lições da trilha (as 7 do app e as criadas pela área
+Quem conclui todas as lições da trilha (as 10 do app e as criadas pela área
 administrativa) ganha um certificado digital. Ele aparece no fim da trilha (o
 cadeado vira uma medalha) e em Perfil > Meu certificado, com o botão para baixar
 em PDF.

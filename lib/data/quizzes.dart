@@ -277,10 +277,10 @@ Antes de fazer alguma coisa, vale a pena parar e pensar no que vai acontecer dep
   // quiz 7
   {
     'numero': 7,
-    'titulo': 'Lição 7 — Missão final: juntas somos mais fortes',
+    'titulo': 'Lição 7 — Juntas somos mais fortes',
     'tipoApresentacao': 'jogo',
     'conteudo': '''
-Jogo final que junta tudo o que foi visto na trilha. A aluna conduz uma personagem que precisa ajudar as colegas para chegar ao fim do caminho, escolhendo a cada etapa a atitude certa (respeito, empatia, cooperação). A cada fase ela ganha pontos e conquista uma medalha ao terminar. É a revisão de tudo em forma de jogo, antes das últimas questões.
+Jogo que junta o que foi visto até aqui na trilha. A aluna conduz uma personagem que precisa ajudar as colegas para chegar ao fim do caminho, escolhendo a cada etapa a atitude certa (respeito, empatia, cooperação). A cada fase ela ganha pontos e conquista uma medalha ao terminar. É uma revisão em forma de jogo antes das questões.
 ''',
     'video': null,
     'perguntas': [
@@ -316,6 +316,138 @@ Jogo final que junta tudo o que foi visto na trilha. A aluna conduz uma personag
           'Ignorar e excluir',
         ],
         'respostaCorreta': 0,
+      },
+    ],
+  },
+
+  // quiz 8
+  {
+    'numero': 8,
+    'titulo': 'Lição 8 — Palavras que fortalecem',
+    'tipoApresentacao': 'jogo',
+    'conteudo': '''
+Palavras têm poder: podem fortalecer uma colega ou machucar, falando pessoalmente ou pela internet. No jogo "Chuva de palavras", frases caem do alto da tela. A aluna toca nas frases que fortalecem (como "você consegue!") para guardar no pote e deixa cair as que machucam (como "ninguém quer você aqui"). Tocar numa frase que machuca tira um coração e mostra por que ela faz mal.
+''',
+    'video': null,
+    'perguntas': [
+      {
+        'enunciado': 'Qual destas frases fortalece uma colega?',
+        'alternativas': [
+          'Você consegue, eu te ajudo!',
+          'Você nunca faz nada certo',
+          'Isso não é coisa de menina',
+          'Ninguém liga para você',
+        ],
+        'respostaCorreta': 0,
+      },
+      {
+        'enunciado':
+            'Alguém postou um comentário maldoso sobre uma colega na internet. O que fazer?',
+        'alternativas': [
+          'Curtir o comentário',
+          'Não repassar, apoiar a colega e contar a um adulto de confiança',
+          'Compartilhar com mais gente',
+          'Responder com outra ofensa',
+        ],
+        'respostaCorreta': 1,
+      },
+      {
+        'enunciado': 'Por que é importante pensar antes de falar com alguém?',
+        'alternativas': [
+          'Porque falar é proibido',
+          'Para nunca dar opinião',
+          'Porque as palavras podem machucar ou fortalecer',
+          'Não é importante',
+        ],
+        'respostaCorreta': 2,
+      },
+    ],
+  },
+
+  // quiz 9
+  {
+    'numero': 9,
+    'titulo': 'Lição 9 — Pedir ajuda é coragem',
+    'tipoApresentacao': 'texto',
+    'conteudo': '''
+Muita gente acha que pedir ajuda é sinal de fraqueza, mas é o contrário: pedir ajuda é um ato de coragem. Quando algo nos deixa com medo, tristes ou confusas, guardar tudo sozinha só aumenta o peso. Conversar com alguém de confiança, como uma amiga, alguém da família ou uma professora, ajuda a pensar no que fazer. Isso vale também para o que acontece na internet: se alguém ofende, ameaça ou espalha algo seu, a culpa não é sua, e você não precisa resolver sozinha. Guardar os prints e contar para um adulto de confiança são bons primeiros passos. E quando uma colega pede ajuda a você, o mais importante é ouvir sem julgar e acreditar no que ela conta.
+''',
+    'video': null,
+    'perguntas': [
+      {
+        'enunciado': 'Pedir ajuda quando algo está difícil é:',
+        'alternativas': [
+          'Sinal de fraqueza',
+          'Um ato de coragem',
+          'Coisa que só criança faz',
+          'Errado',
+        ],
+        'respostaCorreta': 1,
+      },
+      {
+        'enunciado':
+            'Alguém está te ameaçando pela internet. Qual é um bom primeiro passo?',
+        'alternativas': [
+          'Guardar os prints e contar para um adulto de confiança',
+          'Apagar tudo e não contar para ninguém',
+          'Ameaçar a pessoa de volta',
+          'Achar que a culpa é sua',
+        ],
+        'respostaCorreta': 0,
+      },
+      {
+        'enunciado': 'Uma colega pediu a sua ajuda. O que é mais importante fazer?',
+        'alternativas': [
+          'Dizer que ela está exagerando',
+          'Contar o problema dela para todo mundo',
+          'Ouvir sem julgar e acreditar no que ela conta',
+          'Mudar de assunto',
+        ],
+        'respostaCorreta': 2,
+      },
+    ],
+  },
+
+  // quiz 10
+  {
+    'numero': 10,
+    'titulo': 'Lição 10 — Missão final: minha rede de apoio',
+    'tipoApresentacao': 'jogo',
+    'conteudo': '''
+Ninguém precisa enfrentar os problemas sozinha. Uma rede de apoio é formada pelas pessoas em quem confiamos: amigas, família, professoras e outros adultos de confiança. E cada uma de nós também pode ser apoio para alguém. No jogo da memória "Rede de apoio", a aluna junta cada situação (como "ela contou que tem medo de alguém") com o apoio certo (como "acreditar nela e buscar ajuda juntas"). Cada par formado vira um nó da rede.
+''',
+    'video': null,
+    'perguntas': [
+      {
+        'enunciado': 'O que é uma rede de apoio?',
+        'alternativas': [
+          'Pessoas em quem podemos confiar e pedir ajuda',
+          'Um jogo de computador',
+          'Um grupo que exclui os outros',
+          'Pessoas que só criticam',
+        ],
+        'respostaCorreta': 0,
+      },
+      {
+        'enunciado':
+            'Uma colega contou que está com medo de alguém. O que você pode fazer?',
+        'alternativas': [
+          'Dizer que ela está exagerando',
+          'Contar para a turma toda',
+          'Guardar segredo e não fazer nada',
+          'Acreditar nela e buscar um adulto de confiança juntas',
+        ],
+        'respostaCorreta': 3,
+      },
+      {
+        'enunciado': 'Como você pode fazer parte da rede de apoio de alguém?',
+        'alternativas': [
+          'Ignorando quando ela pede ajuda',
+          'Ouvindo sem julgar e oferecendo ajuda',
+          'Espalhando o que ela contou',
+          'Rindo do problema dela',
+        ],
+        'respostaCorreta': 1,
       },
     ],
   },

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import '../app/pallet.dart';
 import '../app/licoes.dart';
 import '../jogos/apoia_ou_compete.dart';
+import '../jogos/chuva_de_palavras.dart';
 import '../jogos/juntas_mais_fortes.dart';
+import '../jogos/rede_de_apoio.dart';
 import '../widgets/comum.dart';
 import '../widgets/video_player.dart';
 import 'perguntas.dart';
@@ -203,6 +205,18 @@ class _QuizzesState extends State<Quizzes> {
           'Juntas somos mais fortes',
           'Percorra o caminho ajudando as colegas. Cada escolha certa coloca uma colega no seu time!',
           () => const JuntasMaisFortes(),
+        );
+      case 8:
+        return (
+          'Chuva de palavras',
+          'Toque nas frases que fortalecem e deixe cair as que machucam. A chuva vai ficando mais rápida!',
+          () => const ChuvaDePalavras(),
+        );
+      case 10:
+        return (
+          'Rede de apoio',
+          'Jogo da memória: junte cada situação com o apoio certo e monte a sua rede de apoio.',
+          () => const RedeDeApoio(),
         );
     }
     return null;

@@ -4,7 +4,7 @@ import '../data/quizzes.dart';
 import '../database/api_cliente.dart';
 import 'autenticacao.dart';
 
-// Todas as lições da trilha: as 7 que vêm no app (lib/data/quizzes.dart) e,
+// Todas as lições da trilha: as 10 que vêm no app (lib/data/quizzes.dart) e,
 // depois delas, as criadas pela área administrativa (tabela "licoes").
 //
 // Cada lição é um Map no mesmo formato de quizzes.dart. As criadas pelo admin

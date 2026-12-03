@@ -54,7 +54,7 @@ class Api {
 
   // Lições que já vêm no app (lib/data/quizzes.dart). As criadas pelo admin
   // usam lesson_id = 1000 + id e são somadas a estas para o certificado.
-  static const licoesFixas = [1, 2, 3, 4, 5, 6, 7];
+  static const licoesFixas = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   static const deslocamentoLicao = 1000;
 
   // Tamanho máximo de um vídeo enviado pelo admin.

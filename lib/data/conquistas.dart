@@ -64,7 +64,7 @@ final List<Conquista> conquistas = [
   ),
   Conquista(
     titulo: 'Juntas mais fortes',
-    comoGanhar: 'Conclua a missão final da trilha.',
+    comoGanhar: 'Conclua a lição "Juntas somos mais fortes".',
     icone: Icons.emoji_events_rounded,
     ganhou: (p, _) => p.concluida(7),
   ),
